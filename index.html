@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>경계설정 협의 지원</title>
+<meta name="claude:search" content="지적재조사 담당 공무원이 토지소유자 면담·현장 입회 일정을 달력과 필지도에서 관리하는 업무용 웹앱. 필지를 직접 추가하고, 필지를 누르면 소유자 정보와 협의 기록이 뜨며, 진행현황 집계를 제공한다. 흰 바탕에 파란색 하나로 강조한 깔끔한 화면, 첫 화면은 오늘 방문할 소유자 카드 목록이고 카드에서 협의 기록과 구글 지도 열기로 이어지는 일정 관리 도구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1720);--page:light-dark(#f4f7fa,#0b1118);--ink:light-dark(#14202e,#e8eef5);--mute:light-dark(#5a6878,#9aa8b8);--line:light-dark(#e2e8ef,#253242);--soft:light-dark(#f4f7fa,#16212d);--acc:light-dark(#1f6fd6,#4b91ea);--acc-soft:light-dark(#e8f1fc,#16304f);--acc-ink:light-dark(#1a5fb8,#7fb2f2);--warn:light-dark(#c2410c,#fb923c);
+--s0:light-dark(#9aa6b2,#66727e);--s1:light-dark(#2f80ed,#5b9cf2);--s2:light-dark(#ef8a2c,#f5a35a);--s3:light-dark(#8e5bd8,#b08ae8);--s4:light-dark(#13a389,#3cc4a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{font-size:16px}html.big{font-size:20px}
+body{margin:0;background:var(--page);color:var(--ink);font:1rem/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"h" "n" "m"}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:max(16px,1rem);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;width:100%;min-height:48px}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:1px;border-color:var(--acc)}
+button,a.btn{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 18px;min-height:48px;font-weight:500;font-size:1rem;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink);line-height:1.3}
+button:hover,a.btn:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+button.pri,a.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.ink{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
+button.ghost{border-color:transparent;background:transparent}
+button.sm,a.btn.sm{min-height:44px;padding:4px 14px;font-size:1rem}
+button:disabled{opacity:.45;cursor:default}
+.num{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+header{grid-area:h;display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--bg);flex-wrap:wrap}
+header h1{font-size:1.25rem;margin:0;font-weight:700;line-height:1.25;letter-spacing:-.01em;flex:1}
+header h1 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1rem;font-weight:400;color:var(--mute);letter-spacing:0}
+nav{grid-area:n;display:flex;gap:4px;background:var(--bg);border-bottom:1px solid var(--line);padding:0 12px;overflow-x:auto}
+nav a{padding:10px 14px;text-decoration:none;color:var(--mute);font-weight:500;min-height:48px;display:flex;align-items:center;box-shadow:inset 0 -3px 0 transparent;white-space:nowrap}
+nav a[aria-current]{color:var(--acc-ink);font-weight:700;box-shadow:inset 0 -3px 0 var(--acc)}
+.hdr-tools{display:flex;gap:8px;align-items:center}
+main{grid-area:m;overflow:hidden;position:relative}
+.view{display:none;height:100%;overflow:auto}
+.view.on{display:block}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100%}
+.split>*{overflow:auto}
+.split>div{background:var(--bg)}
+.side{border-left:1px solid var(--line);padding:20px;background:var(--page)}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr);height:auto}.side{border-left:0;border-top:1px solid var(--line)}.split>*{overflow:visible}main{overflow:auto}.view{height:auto;min-height:100%}}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 20px}
+.bar h2{font-size:1.5rem;margin:0 8px 0 0;font-weight:700;line-height:1.2}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px;gap:2px}
+.seg button{border:0;border-radius:999px;min-height:44px;padding:4px 16px;background:transparent;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(20,32,46,.12)}
+.sp{flex:1}
+/* 오늘 */
+.today{max-width:760px;margin:0 auto;padding:20px 20px 40px}
+.thead{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.thead>div{flex:1 1 240px}.thead h2{font-size:1.6rem;line-height:1.2;margin:0;font-weight:700}
+.wk{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr)) auto;gap:4px;align-items:stretch;margin:0 0 18px}
+.wk>button{flex-direction:column;gap:0;padding:6px 0;border-radius:14px;border:0;background:transparent;color:var(--mute);min-height:64px;font-weight:400}
+.wk>button b{font-size:1.15rem;color:var(--ink);font-weight:700}
+.wk>button i{width:6px;height:6px;border-radius:50%;background:var(--acc);display:block;margin-top:2px}
+.wk>button.today b{color:var(--acc-ink)}
+.wk>button[aria-pressed=true]{background:var(--acc);color:#fff}.wk>button[aria-pressed=true] b{color:#fff}.wk>button[aria-pressed=true] i{background:#fff}
+.wk>button.nav{min-width:40px;color:var(--ink);font-size:1.6rem;font-weight:700}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);margin:0 20px 20px}
+.cal .dow{font-size:1rem;font-weight:500;padding:8px 6px;color:var(--mute);border-bottom:1px solid var(--line)}
+.cal .dow:first-child{color:var(--warn)}
+.day{min-height:112px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;text-align:left;background:none;border-radius:0;border-top:0;border-left:0;font-weight:400}
+.day:nth-child(7n+1){border-left:1px solid var(--line)}
+.day.out{color:var(--mute);background:var(--soft)}
+.day .d{font-weight:700;font-size:1rem;width:32px;height:32px;display:grid;place-items:center;border-radius:50%}
+.day.today .d{background:var(--acc);color:#fff}
+.day.sel{box-shadow:inset 0 0 0 2px var(--acc)}
+.day.sun .d{color:var(--warn)}.day.today.sun .d{color:#fff}
+.chip{font-size:1rem;line-height:1.35;padding:2px 6px;border-radius:6px;background:var(--acc-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--s1)}
+.chip.done{border-left-color:var(--s4);background:var(--soft);opacity:.75}.chip.cx{text-decoration:line-through;opacity:.5;border-left-color:var(--s0);background:var(--soft)}
+.more{font-size:1rem;color:var(--mute);padding-left:4px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin:0 20px 20px;border-top:1px solid var(--line)}
+.week .col{border-right:1px solid var(--line);min-height:360px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.week .col:first-child{border-left:1px solid var(--line)}
+.week h4{margin:0 0 4px;font-size:1rem;cursor:pointer;font-weight:700}
+.week .col.today h4{color:var(--acc-ink)}
+@media(max-width:700px){.week{grid-template-columns:minmax(0,1fr)}.week .col{min-height:0;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}.day{min-height:64px;align-items:center;padding:4px 2px}.day .chip,.day .more{display:none}.day .cnt{display:block}.cal{margin:0 12px 16px}}
+.cnt{display:none;width:8px;height:8px;border-radius:50%;background:var(--acc);margin:2px auto}
+/* 일정 카드 */
+.ag{display:flex;flex-direction:column;gap:12px}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.card.next{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.card.done{opacity:.72}.card.cx{opacity:.5}
+.card .t{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card .tm{font-size:1.6rem;line-height:1}
+.card .who{font-weight:700;font-size:1.2rem}
+.card .whob{border:0;background:none;padding:0;min-height:44px;justify-content:flex-start;text-align:left;border-radius:8px;flex-wrap:wrap;font-weight:700;font-size:1.2rem}
+.card .whob span{font-weight:400;color:var(--mute);font-size:1rem}
+.card .meta{font-size:1rem;color:var(--mute)}
+.card .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.card .acts .grow{flex:1 1 160px}
+.pin{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:1rem;flex:none}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:1rem;font-weight:500;padding:2px 10px;border-radius:999px;background:var(--soft);white-space:nowrap}
+.badge i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.empty{color:var(--mute);padding:24px 0;text-align:center}
+/* 필지 칸 목록 */
+.mapwrap{padding:0 0 20px}
+.maptop{display:flex;gap:8px;flex-wrap:wrap;padding:16px 20px}
+.maptop input{max-width:260px}.maptop input[type=date]{max-width:200px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;padding:0 20px}
+.tile{position:relative;text-align:left;min-height:104px;border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 20px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;font-weight:400;background:var(--bg);overflow:hidden;box-shadow:inset 6px 0 0 var(--s0)}
+.tile b{font-size:1.1rem;line-height:1.3;padding-right:34px}.tile span{color:var(--mute)}
+.tile.dim{opacity:.35}.tile.hl{border-color:var(--acc);outline:2px solid var(--acc)}
+.tile .pin{position:absolute;top:10px;right:10px;color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:1rem;padding:12px 20px 0}
+.mapnote{font-size:1rem;color:var(--mute);padding:8px 20px 0;margin:0}
+.demo{display:inline-block;font-size:1rem;font-weight:700;padding:0 8px;border-radius:999px;border:1.5px solid var(--acc);color:var(--acc-ink);vertical-align:middle;margin-left:6px;line-height:1.5}
+/* 현황 */
+.wrap{max-width:1240px;margin:0 auto;padding:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{padding:14px 16px;border:1px solid var(--line);cursor:pointer;background:var(--bg);border-radius:16px;text-align:left;min-height:auto;flex-direction:column;align-items:flex-start;gap:4px}
+.kpi b{display:block;font-size:2.4rem;line-height:1}
+.kpi span{font-size:1rem;color:var(--mute);display:flex;align-items:center;gap:6px}
+.kpi[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.kpi[aria-pressed=true] b{color:var(--acc-ink)}
+.stack-bar{display:flex;height:16px;border-radius:999px;overflow:hidden;margin:16px 0 6px}
+.stack-bar div{height:100%}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:24px 0}
+.metric{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px}
+.metric b{font-size:2.2rem;line-height:1;display:block}
+.metric p{margin:6px 0 0;font-size:1rem;color:var(--mute)}
+table{border-collapse:collapse;width:100%;background:var(--bg)}
+th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:1rem;color:var(--mute);font-weight:500}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+h3{font-size:1.15rem;margin:24px 0 10px;font-weight:700}
+/* 필지창 */
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(500px,100%);background:var(--bg);border-left:1px solid var(--line);transform:translateX(105%);transition:transform .2s;z-index:20;display:flex;flex-direction:column;box-shadow:-12px 0 32px rgba(20,32,46,.14)}
+#drawer.on{transform:none}
+#drawer .dh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+#drawer .dh h2{margin:0;font-size:1.6rem;line-height:1.2;font-weight:700}
+#drawer .db{overflow:auto;padding:0 20px 48px;flex:1}
+#drawer section{border-bottom:1px solid var(--line);padding:18px 0}
+#drawer h3{margin:0 0 12px;font-size:1.1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#drawer h3 .sp{flex:1}
+dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 12px;margin:0;align-items:center}
+dt{color:var(--mute);font-size:1rem}dd{margin:0;font-weight:500}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:44px;font-weight:500;font-size:1rem}
+.tag[aria-pressed=true]{background:var(--acc-soft);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.tag.act[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.stsel{display:flex;flex-wrap:wrap;gap:8px}
+.log{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:10px}
+.log li{font-size:1rem;border-left:3px solid var(--line);padding:2px 0 2px 12px}
+.log li small{color:var(--mute);display:block;font-size:1rem}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;border-radius:999px}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+/* 사진 */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.ph{position:relative;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.ph label{position:absolute;inset:0;cursor:pointer}
+.ph input{position:absolute;top:8px;left:8px;width:28px;height:28px;min-height:0;accent-color:var(--acc)}
+.ph .cap{padding:8px 10px;font-size:1rem}
+.ph.sel{outline:3px solid var(--acc);outline-offset:-3px}
+/* 창 */
+.modal{position:fixed;inset:0;background:rgba(15,23,32,.45);display:none;place-items:center;z-index:30;padding:16px}
+.modal.on{display:grid}
+.modal .box{background:var(--bg);border-radius:20px;width:min(540px,100%);max-height:92dvh;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(15,23,32,.2)}
+.modal h2{margin:0;font-size:1.4rem;font-weight:700}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:1rem;font-weight:500}
+.mfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.lightbox img{max-width:100%;max-height:80dvh;border-radius:12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(160px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;z-index:40;transition:transform .2s;font-weight:500;max-width:90vw;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#toast.on{transform:translateX(-50%)}
+#toast button{min-height:44px;padding:4px 14px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.err{color:var(--warn);font-weight:700;margin:0;font-size:1rem}.err:empty{display:none}.err .tags{margin-top:8px}
+.log .rec{display:flex;gap:6px;margin-top:4px}.log .rec button{min-height:44px;padding:2px 12px;font-size:1rem}
+.editing{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.note{font-size:1rem;color:var(--mute)}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+.panel h3{margin-top:0}
+pre{overflow-x:auto;background:var(--soft);padding:12px;border-radius:10px;font-size:1rem}
+@media(prefers-reduced-motion:reduce){#drawer,#toast{transition:none}}
+@media(max-width:700px){body{grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"h" "m" "n"}
+ header{padding:10px 14px;gap:8px}header h1{font-size:1.1rem}
+ nav{border-bottom:0;border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom);gap:0;overflow:visible}
+ nav a{flex:1;justify-content:center;padding:8px 0;box-shadow:inset 0 3px 0 transparent}nav a[aria-current]{box-shadow:inset 0 3px 0 var(--acc)}
+ .hdr-tools button{padding:4px 12px}
+ .today{padding:14px 14px 32px}.bar{padding:12px 14px}.maptop,.legend,.mapnote{padding-left:14px;padding-right:14px}.tiles{padding:0 14px}.wrap{padding:14px}.side{padding:16px 14px}
+ #toast{bottom:84px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.fr{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>경계설정 협의 지원<small id="hdr-dist"></small></h1>
+  <div class="hdr-tools"><button class="sm pri" data-act="add-parcel">필지 추가</button><button id="btn-big" class="sm" aria-pressed="false" title="소유자에게 보여줄 때 글씨를 키웁니다">크게 보기</button></div>
+</header>
+<nav id="nav" aria-label="화면">
+  <a href="#today">오늘</a><a href="#calendar">달력</a><a href="#map">지도</a><a href="#status">현황</a><a href="#photos">사진</a><a href="#data">자료</a>
+</nav>
+<main>
+  <!-- 오늘 -->
+  <section class="view" id="v-today"><div class="today" id="today-body"></div></section>
+  <!-- 달력 -->
+  <section class="view" id="v-calendar">
+    <div class="split">
+      <div>
+        <div class="bar">
+          <h2 class="num" id="cal-title"></h2>
+          <button class="sm" id="cal-prev" aria-label="이전">◀</button>
+          <button class="sm" id="cal-today">오늘</button>
+          <button class="sm" id="cal-next" aria-label="다음">▶</button>
+          <span class="sp"></span>
+          <div class="seg" id="cal-mode"><button data-m="month">월</button><button data-m="week">주</button><button data-m="day">일</button></div>
+        </div>
+        <div id="cal-body"></div>
+      </div>
+      <aside class="side" id="agenda"></aside>
+    </div>
+  </section>
+  <!-- 지도 -->
+  <section class="view" id="v-map">
+    <div class="split">
+      <div class="mapwrap" id="mapwrap">
+        <div class="maptop">
+          <input type="date" id="map-date" aria-label="일정 날짜">
+          <input type="search" id="map-q" placeholder="지번·소유자 검색" aria-label="지번·소유자 검색">
+        </div>
+        <div class="legend" id="legend"></div>
+        <p class="mapnote">필지 칸 목록입니다. 칸은 추가한 순서대로 놓입니다. 실제 위치는 필지창이나 일정 카드의 [구글 지도]로 새 창에서 봅니다.</p>
+        <div class="tiles" id="tiles" style="margin-top:12px"></div>
+      </div>
+      <aside class="side" id="map-side"></aside>
+    </div>
+  </section>
+  <!-- 현황 -->
+  <section class="view" id="v-status"><div class="wrap" id="status-body"></div></section>
+  <!-- 사진 -->
+  <section class="view" id="v-photos"><div class="wrap" id="photos-body"></div></section>
+  <!-- 자료 -->
+  <section class="view" id="v-data"><div class="wrap" id="data-body"></div></section>
+</main>
+
+<aside id="drawer" aria-label="필지 정보"><div class="dh" id="dr-head"></div><div class="db" id="dr-body"></div></aside>
+
+<div class="modal" id="m-event"><form class="box" id="ev-form">
+  <h2 id="ev-title">일정 등록</h2>
+  <label class="f">필지 (지번 또는 소유자)<input id="ev-parcel" list="parcel-list" required autocomplete="off" placeholder="예: ○○동 123-4 또는 소유자 이름"></label>
+  <datalist id="parcel-list"></datalist>
+  <div class="fr">
+    <label class="f">날짜<input type="date" id="ev-date" required></label>
+    <label class="f">시간<input type="time" id="ev-time" required step="600"></label>
+  </div>
+  <div class="fr">
+    <label class="f">구분<select id="ev-type"><option>면담</option><option>현장 입회</option><option>전화 상담</option></select></label>
+    <label class="f">장소<input id="ev-place" placeholder="현장, 주민센터 등"></label>
+  </div>
+  <label class="f">메모<textarea id="ev-memo" placeholder="준비물, 동행자 등"></textarea></label>
+  <div id="ev-extra" class="fr">
+    <label class="f">진행<select id="ev-state"><option>예정</option><option>완료</option><option>취소</option></select></label>
+    <label class="f">방문 결과<input id="ev-result" placeholder="예: 경계 설명 완료, 재방문 필요"></label>
+  </div>
+  <div class="err" id="ev-msg" role="alert"></div>
+  <div class="mfoot"><button type="button" id="ev-del" class="ghost" style="margin-right:auto">삭제</button><button type="button" id="ev-cancel">닫기</button><button class="pri" type="submit">저장</button></div>
+</form></div>
+
+<div class="modal" id="m-parcel"><form class="box" id="pc-form" novalidate>
+  <h2 id="pc-title">필지 추가</h2>
+  <label class="f">지번 (필수)<input id="pc-jibun" autocomplete="off" placeholder="예: ○○동 123-4"></label>
+  <label class="f">소유자 (필수)<input id="pc-owner" autocomplete="off"></label>
+  <div class="fr">
+    <label class="f">연락처<input id="pc-phone" inputmode="tel" autocomplete="off" placeholder="예: 010-1234-5678"></label>
+    <label class="f">공유자<input id="pc-co" autocomplete="off"></label>
+  </div>
+  <label class="f">메모<textarea id="pc-memo" placeholder="협의에 필요한 특이사항 (선택)"></textarea></label>
+  <div class="err" id="pc-msg" role="alert"></div>
+  <div class="mfoot"><button type="button" id="pc-del" class="ghost" style="margin-right:auto">필지 삭제</button><button type="button" id="pc-cancel">닫기</button><button class="pri" type="submit">저장</button></div>
+</form></div>
+
+<div class="modal" id="m-sms"><form class="box" id="sms-form">
+  <h2>문자 작성</h2>
+  <p class="note" style="margin:0">문자 발송 수단이 정해지기 전이라, 문안을 복사해 업무폰으로 보낸 뒤 이력으로 남깁니다.</p>
+  <div class="tags" id="sms-tpl"></div>
+  <label class="f">받는 사람<input id="sms-to" readonly></label>
+  <label class="f">내용<textarea id="sms-text" style="min-height:160px"></textarea></label>
+  <div class="mfoot"><button type="button" id="sms-close">닫기</button><button type="button" id="sms-copy">문안 복사</button><button class="pri" type="submit">보냄으로 기록</button></div>
+</form></div>
+
+<div class="modal" id="m-log"><form class="box" id="log-form">
+  <h2 id="log-title">연락 기록</h2>
+  <label class="f">내용<textarea id="log-text" placeholder="통화 요지, 우편 발송 내역 등"></textarea></label>
+  <div class="mfoot"><button type="button" id="log-close">닫기</button><button class="pri" type="submit">기록</button></div>
+</form></div>
+
+<div class="modal lightbox" id="m-img"><div class="box" style="width:min(900px,100%)"><img id="lb-img" alt=""><div class="mfoot"><span class="note" id="lb-cap" style="margin-right:auto"></span><button id="lb-del" class="ghost">사진 삭제</button><button id="lb-close" class="ink">닫기</button></div></div></div>
+
+<div id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- utils ---------- */
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const TODAY=ymd(new Date());
+const DOW='일월화수목금토';
+const fmtD=s=>{const d=pd(s);return `${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`};
+const fmtTs=t=>{const d=new Date(t);return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const toast=(m,undo)=>{const t=$('toast');t.textContent=m;if(undo){const b=document.createElement('button');b.type='button';b.textContent='되돌리기';b.onclick=()=>{t.classList.remove('on');undo()};t.append(b)}t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),undo?10000:2400)};
+
+const ST=[
+ {k:'미연락',c:'var(--s0)'},{k:'일정확정',c:'var(--s1)'},{k:'협의중',c:'var(--s2)'},{k:'미합의',c:'var(--s3)'},{k:'협의완료',c:'var(--s4)'}];
+const stC=k=>(ST.find(s=>s.k===k)||ST[0]).c;
+const badge=k=>`<span class="badge"><i style="background:${stC(k)}"></i>${esc(k)}</span>`;
+const TOPICS=['임시경계 설명','현황경계 이견','면적 증감 문의','조정금 문의','건물·담장 저촉','공유자 동의 필요','서류 보완 요청','현장 확인 요청'];
+const ACTIONS=['합의(서명 예정)','재방문 일정 잡기','추가 측량 검토','공유자 연락','위원회 상정 검토','보류'];
+const ACT2ST={'합의(서명 예정)':'협의완료','재방문 일정 잡기':'협의중','추가 측량 검토':'협의중','공유자 연락':'협의중','위원회 상정 검토':'미합의','보류':'미합의'};
+// 단계 다시 계산: 협의 기록이 있으면 처리 방법이 있는 최신 기록 기준, 없으면 일정 유무 기준. 단계 버튼으로 직접 정한 필지(manual)는 일정 변경으로 바꾸지 않음
+function restatus(p,force){if(!p)return;if(force)delete p.manual;if(p.manual)return;
+  const ns=S.notes.filter(n=>n.pid===p.id).sort((a,b)=>b.ts-a.ts);
+  if(ns.length){const a=ns.find(n=>n.action&&ACT2ST[n.action]);p.status=a?ACT2ST[a.action]:'협의중';return}
+  p.status=S.events.some(e=>e.pid===p.id&&e.state!=='취소')?'일정확정':'미연락'}
+
+/* ---------- 필지 입력 검사 ---------- */
+// 지번: ‘○○동 123-4’, ‘123-4’, ‘산 12’처럼 숫자(와 -숫자)로 끝나야 함
+const JIBUN=/^([가-힣A-Za-z0-9]+\s)*(산\s?)?\d{1,5}(-\d{1,5})?$/;
+function checkParcel(o,selfId){
+  const jibun=String(o.jibun??'').trim().replace(/\s+/g,' '),owner=String(o.owner??'').trim(),phone=String(o.phone??'').trim(),co=String(o.co??'').trim(),memo=String(o.memo??'').trim();
+  if(!jibun)return{err:'지번을 입력해 주세요. 예: ○○동 123-4',f:'jibun'};
+  if(jibun.length>40||!JIBUN.test(jibun))return{err:'지번은 ‘○○동 123-4’, ‘123-4’, ‘산 12’처럼 숫자로 끝나게 적어 주세요. 쉼표·괄호 같은 기호는 쓸 수 없습니다.',f:'jibun'};
+  const dup=S.parcels.find(x=>x.id!==selfId&&x.jibun===jibun);if(dup)return{err:`‘${jibun}’ 필지가 이미 있습니다(소유자 ${dup.owner}). 지번을 확인하거나 그 필지를 고쳐 주세요.`,f:'jibun',dup:dup.id};
+  if(!owner)return{err:'소유자 이름을 입력해 주세요.',f:'owner'};
+  if(owner.length>40||/^[\d\s-]+$/.test(owner))return{err:'소유자 이름을 확인해 주세요. 숫자만 적을 수는 없고 40자 이내여야 합니다.',f:'owner'};
+  if(phone){const d=phone.replace(/-/g,'');if(!/^[0-9-]+$/.test(phone)||d.length<9||d.length>11)return{err:'연락처는 숫자와 ‘-’만 적어 주세요(9~11자리). 예: 010-1234-5678',f:'phone'}}
+  if(co.length>40)return{err:'공유자는 40자 이내로 적어 주세요.',f:'co'};
+  if(memo.length>500)return{err:'메모는 500자 이내로 적어 주세요.',f:'memo'};
+  return{v:{jibun,owner,phone,co,memo}};
+}
+const DEMO={jibun:'테스트 1',owner:'김중구'};
+
+/* ---------- storage ---------- */
+// 예시 165필지를 쓰던 예전 저장값(bdry-app-v1)은 읽지 않고 새 저장 이름으로 빈 상태에서 시작
+const KEY='bdry-app-v2';
+const emptyS=()=>({v:2,district:'',org:'',city:'',parcels:[],events:[],contacts:[],notes:[]});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.parcels))S=emptyS();
+for(const k of ['events','contacts','notes'])if(!Array.isArray(S[k]))S[k]=[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('이 브라우저에 저장하지 못했습니다')}};
+save();
+// photos in IndexedDB
+let idb=null;const memPhotos=new Map();let photos=[];
+function openDB(){return new Promise(res=>{try{const q=indexedDB.open('bdry-photos-v2',1);q.onupgradeneeded=()=>q.result.createObjectStore('ph',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
+const tx=(mode,fn)=>new Promise((res,rej)=>{if(!idb)return res(fn(null));const t=idb.transaction('ph',mode);const st=t.objectStore('ph');const out=fn(st);t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error)});
+async function loadPhotos(){if(!idb){photos=[...memPhotos.values()];return}photos=await tx('readonly',st=>st.getAll())||[];photos.sort((a,b)=>b.ts-a.ts)}
+async function putPhoto(p){memPhotos.set(p.id,p);if(idb)await tx('readwrite',st=>st.put(p));await loadPhotos()}
+async function delPhoto(id){memPhotos.delete(id);if(idb)await tx('readwrite',st=>st.delete(id));await loadPhotos()}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+
+/* ---------- ui state ---------- */
+let ui={view:'today',date:TODAY,calMode:'month',parcel:null,mapDate:TODAY,mapQ:'',stFilter:'',stQ:'',sel:[]};
+const P=id=>S.parcels.find(p=>p.id===id);
+const evOf=pid=>S.events.filter(e=>e.pid===pid).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+const evOn=d=>S.events.filter(e=>e.date===d).sort((a,b)=>a.time.localeCompare(b.time));
+let downloads=null;
+
+/* ---------- routing ---------- */
+const VIEWS=['today','calendar','map','status','photos','data'];
+function route(){const h=location.hash.slice(1);ui.view=VIEWS.includes(h)?h:'today';render()}
+addEventListener('hashchange',route);
+
+function render(){
+  $('hdr-dist').textContent=`${S.district||'사업지구 이름 미정'} · ${S.parcels.length}필지`;
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+ui.view));
+  document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+ui.view));
+  ({today:renderToday,calendar:renderCal,map:renderMap,status:renderStatus,photos:renderPhotos,data:renderData})[ui.view]();
+  if(ui.parcel)renderDrawer();
+}
+
+/* ---------- 구글 지도 연결 (시·구 + 지번만 보냄, 소유자 정보는 보내지 않음) ---------- */
+const gq=p=>[S.city,p.jibun].map(x=>String(x||'').trim()).filter(Boolean).join(' ');
+const gmapUrl=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(gq(p));
+const gmapBtn=(p,cls='')=>p&&p.jibun?`<a class="btn ${cls}" href="${esc(gmapUrl(p))}" target="_blank" rel="noopener noreferrer" data-gmap="${esc(p.id)}" title="${esc(gq(p))} 검색">구글 지도</a>`:'';
+
+/* ---------- 오늘 ---------- */
+function renderToday(){
+  const d=pd(ui.date),s0=addD(ui.date,-d.getDay()),ev=evOn(ui.date),left=ev.filter(e=>e.state==='예정').length;
+  $('today-body').innerHTML=`<div class="thead"><div><div class="note">${ui.date===TODAY?'오늘':'고른 날'}</div><h2>${fmtD(ui.date)}</h2><div class="note">방문 ${ev.filter(e=>e.state!=='취소').length}곳 · 남은 방문 ${left}곳</div></div>${ui.date!==TODAY?'<button data-tday="'+TODAY+'">오늘로</button>':''}<button class="pri" data-new="${ui.date}">일정 추가</button></div>
+  <div class="wk" role="group" aria-label="이번 주"><button class="nav" data-tday="${addD(ui.date,-7)}" aria-label="이전 주">‹</button>${[0,1,2,3,4,5,6].map(i=>{const s=addD(s0,i),n=evOn(s).filter(e=>e.state!=='취소').length;return `<button class="${s===TODAY?'today':''}" data-tday="${s}" aria-pressed="${s===ui.date}" aria-label="${fmtD(s)} 일정 ${n}건">${DOW[i]}<b>${pd(s).getDate()}</b>${n?'<i></i>':''}</button>`}).join('')}<button class="nav" data-tday="${addD(ui.date,7)}" aria-label="다음 주">›</button></div>
+  ${S.parcels.length?'':emptyPanel()}${agendaList(ui.date)}${ev.length?`<button style="width:100%;margin-top:14px" data-gomap="${ui.date}">이 날 방문지를 지도 탭에서 보기</button>`:''}`;
+}
+$('today-body').addEventListener('click',e=>{const b=e.target.closest('[data-tday]');if(b){ui.date=b.dataset.tday;renderToday()}});
+
+/* ---------- calendar ---------- */
+function evChip(e){const p=P(e.pid);return `<div class="chip ${e.state==='완료'?'done':e.state==='취소'?'cx':''}">${esc(e.time)} ${esc(p?p.jibun:'')} ${esc(p?p.owner:'')}</div>`}
+function renderCal(){
+  const d=pd(ui.date),m=ui.calMode;
+  document.querySelectorAll('#cal-mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  let html='';
+  if(m==='month'){
+    $('cal-title').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월`;
+    const first=new Date(d.getFullYear(),d.getMonth(),1);const start=new Date(first);start.setDate(1-first.getDay());
+    html='<div class="cal">'+[...DOW].map(x=>`<div class="dow">${x}</div>`).join('');
+    for(let i=0;i<42;i++){const c=new Date(start);c.setDate(start.getDate()+i);const s=ymd(c);const ev=evOn(s);
+      html+=`<button class="day ${c.getMonth()!==d.getMonth()?'out':''} ${s===TODAY?'today':''} ${s===ui.date?'sel':''} ${c.getDay()===0?'sun':''}" data-d="${s}" aria-label="${fmtD(s)} 일정 ${ev.length}건"><span class="d">${c.getDate()}</span>${ev.slice(0,3).map(evChip).join('')}${ev.length>3?`<span class="more">+${ev.length-3}건</span>`:''}${ev.length?'<span class="cnt"></span>':''}</button>`}
+    html+='</div>';
+  }else if(m==='week'){
+    const s0=addD(ui.date,-d.getDay());
+    $('cal-title').textContent=`${fmtD(s0).replace(/ \(.\)/,'')} 주`;
+    html='<div class="week">'+[0,1,2,3,4,5,6].map(i=>{const s=addD(s0,i);const ev=evOn(s);return `<div class="col ${s===TODAY?'today':''}"><h4 data-d="${s}">${fmtD(s)}</h4>${ev.map(e=>`<button class="chip" style="text-align:left;border-top:0;border-right:0;border-bottom:0;border-radius:4px;min-height:36px" data-ev="${esc(e.id)}">${esc(e.time)} ${esc(P(e.pid)?.jibun||'')}<br>${esc(P(e.pid)?.owner||'')} · ${esc(e.type)}</button>`).join('')||'<span class="note">없음</span>'}</div>`}).join('')+'</div>';
+  }else{
+    $('cal-title').textContent=fmtD(ui.date);
+    html=`<div style="padding:0 16px 16px">${agendaList(ui.date,true)}</div>`;
+  }
+  $('cal-body').innerHTML=html;
+  renderAgenda();
+}
+function agendaList(date,big){
+  const ev=evOn(date);
+  if(!ev.length)return `<p class="empty">잡힌 일정이 없습니다.</p>`;
+  const nx=ev.find(e=>e.state==='예정'&&(date>TODAY||date===TODAY));
+  return `<div class="ag">`+ev.map((e,i)=>{const p=P(e.pid)||{};return `<div class="card ${e.state==='완료'?'done':e.state==='취소'?'cx':''} ${e===nx?'next':''}">
+   <div class="t"><span class="pin">${i+1}</span><span class="tm num">${esc(e.time)}</span><span class="meta">${esc(e.type)} · ${esc(e.place||'장소 미정')}</span>${e.state!=='예정'?`<span class="badge">${esc(e.state)}</span>`:''}</div>
+   <button class="whob" data-open="${esc(e.pid)}">${esc(p.owner)} <span>${esc(p.jibun)}</span>${p.demo?'<i class="demo" style="font-style:normal">예시</i>':''}</button>
+   <div class="meta">${badge(p.status||'미연락')}${p.phone?' · '+esc(p.phone):''}${e.memo?' · '+esc(e.memo):''}</div>
+   ${e.result?`<div class="meta">결과: ${esc(e.result)}</div>`:''}
+   <div class="acts">${e.state==='예정'?`<button class="pri grow" data-done="${esc(e.id)}">방문 완료 · 기록</button>`:`<button class="pri grow" data-note="${esc(e.pid)}">협의 기록</button>`}${gmapBtn(p)}<button data-ev="${esc(e.id)}">일정 변경</button></div>
+  </div>`}).join('')+`</div>`;
+}
+function renderAgenda(){
+  const ev=evOn(ui.date),n=ev.filter(e=>e.state==='예정').length;
+  $('agenda').innerHTML=`<div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:12px"><div style="flex:1"><div class="note">${ui.date===TODAY?'오늘':'선택한 날'}</div><div style="font-size:1.5rem;font-weight:900;line-height:1.1">${fmtD(ui.date)}</div><div class="note">일정 ${ev.length}건 · 남은 방문 ${n}건</div></div><button class="pri" data-new="${ui.date}">일정 추가</button></div>${S.parcels.length?'':emptyPanel()}${agendaList(ui.date)}${ev.length?`<button style="width:100%;margin-top:12px" data-gomap="${ui.date}">이 날 동선을 지도에서 보기</button>`:''}`;
+}
+$('cal-mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;ui.calMode=b.dataset.m;renderCal()};
+$('cal-prev').onclick=()=>shiftCal(-1);$('cal-next').onclick=()=>shiftCal(1);
+$('cal-today').onclick=()=>{ui.date=TODAY;renderCal()};
+function shiftCal(k){if(ui.calMode==='month'){const d=pd(ui.date);d.setDate(1);d.setMonth(d.getMonth()+k);ui.date=ymd(d)}else ui.date=addD(ui.date,k*(ui.calMode==='week'?7:1));renderCal()}
+$('cal-body').addEventListener('click',e=>{const t=e.target.closest('[data-d]');if(t&&!e.target.closest('[data-ev]')){ui.date=t.dataset.d;if(ui.calMode==='week'&&t.tagName==='H4')ui.calMode='day';renderCal();if(innerWidth<=900)$('agenda').scrollIntoView({behavior:'smooth'})}});
+
+/* global delegated actions */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-open],[data-gomap],[data-ev],[data-done],[data-new],[data-note]');if(!t)return;
+  if(t.dataset.open){openParcel(t.dataset.open)}
+  else if(t.dataset.note){openParcel(t.dataset.note);$('dr-note')?.scrollIntoView({block:'start'})}
+  else if(t.dataset.gomap){ui.mapDate=t.dataset.gomap;mapHl=t.dataset.pid||null;location.hash='map'}
+  else if(t.dataset.ev){openEvent(t.dataset.ev)}
+  else if(t.dataset.done){const ev=S.events.find(x=>x.id===t.dataset.done);ev.state='완료';restatus(P(ev.pid));save();render();openParcel(ev.pid);$('dr-note')?.scrollIntoView({block:'start'});toast('방문 완료로 표시했습니다. 아래에 협의 내용을 기록하세요.')}
+  else if(t.dataset.new!==undefined){openEvent(null,{date:t.dataset.new||ui.date,pid:t.dataset.pid})}
+});
+
+/* ---------- event modal ---------- */
+let evEdit=null;
+function fillParcelList(){$('parcel-list').innerHTML=S.parcels.map(p=>`<option value="${esc(p.jibun)} · ${esc(p.owner)}">`).join('')}
+// 입력값으로 필지 찾기: 지번이 맞으면 그 필지, 아니면 소유자 이름으로 찾되 같은 이름이 여럿이면 후보를 모두 돌려줌
+const findParcels=v=>{v=v.trim();if(!v)return[];const j=v.split(' · ')[0].trim();
+  let byJ=S.parcels.filter(p=>p.jibun===j);if(!byJ.length)byJ=S.parcels.filter(p=>p.jibun.split(' ').pop()===j);if(byJ.length)return byJ;
+  return S.parcels.filter(p=>p.owner===v)};
+const evMsg=h=>{$('ev-msg').innerHTML=h};
+function openEvent(id,preset={}){
+  fillParcelList();evEdit=id?S.events.find(e=>e.id===id):null;const e=evEdit||{date:preset.date||ui.date,time:'10:00',type:'면담',place:'현장',memo:'',state:'예정',result:'',pid:preset.pid};
+  const p=e.pid&&P(e.pid);
+  $('ev-title').textContent=evEdit?'일정 변경·결과 기록':'일정 등록';
+  $('ev-parcel').value=p?`${p.jibun} · ${p.owner}`:'';$('ev-date').value=e.date;$('ev-time').value=e.time;$('ev-type').value=e.type;$('ev-place').value=e.place;$('ev-memo').value=e.memo;$('ev-state').value=e.state;$('ev-result').value=e.result;
+  $('ev-extra').style.display=evEdit?'':'none';$('ev-del').style.display=evEdit?'':'none';
+  evMsg('');$('ev-form').dataset.ok='';
+  $('m-event').classList.add('on');setTimeout(()=>(p?$('ev-time'):$('ev-parcel')).focus(),30);
+}
+$('ev-cancel').onclick=()=>$('m-event').classList.remove('on');
+$('ev-form').onsubmit=e=>{e.preventDefault();
+  const c=findParcels($('ev-parcel').value);
+  if(!c.length){evMsg('목록에 없는 필지입니다. 지번(예: ○○동 123-4)이나 소유자 이름을 다시 확인하고 목록에서 골라 주세요.');$('ev-parcel').focus();return}
+  if(c.length>1){evMsg(`‘${esc($('ev-parcel').value.trim())}’ 이름의 소유자가 ${c.length}명입니다. 방문할 필지를 골라 주세요.<div class="tags">${c.map(p=>`<button type="button" class="tag" data-pick="${esc(p.jibun)} · ${esc(p.owner)}">${esc(p.jibun)}</button>`).join('')}</div>`);return}
+  const p=c[0];
+  const o={pid:p.id,date:$('ev-date').value,time:$('ev-time').value,type:$('ev-type').value,place:$('ev-place').value.trim(),memo:$('ev-memo').value.trim(),state:evEdit?$('ev-state').value:'예정',result:evEdit?$('ev-result').value.trim():''};
+  const dup=S.events.find(x=>x!==evEdit&&x.pid===p.id&&x.date===o.date&&x.time===o.time&&x.state!=='취소');
+  if(dup){evMsg(`${esc(p.jibun)}에 ${fmtD(o.date)} ${esc(o.time)} 일정(${esc(dup.type)})이 이미 있습니다. 시간을 바꾸거나 기존 일정을 고치세요.<div class="tags"><button type="button" class="tag" data-openev="${esc(dup.id)}">기존 일정 열기</button></div>`);return}
+  const key=o.pid+'|'+o.date;
+  if(o.state==='예정'&&o.date<TODAY&&(!evEdit||evEdit.date!==o.date)&&$('ev-form').dataset.ok!==key){$('ev-form').dataset.ok=key;evMsg(`지난 날짜(${esc(fmtD(o.date))}, ${esc(o.date.slice(0,4))}년)입니다. 날짜가 맞으면 ‘저장’을 한 번 더 누르세요.`);$('ev-date').focus();return}
+  const old=evEdit&&evEdit.pid;
+  if(evEdit)Object.assign(evEdit,o);else S.events.push({id:uid(),...o});
+  restatus(p);if(old&&old!==p.id)restatus(P(old));
+  save();$('m-event').classList.remove('on');ui.date=o.date;render();toast(evEdit?'일정을 고쳤습니다':`${fmtD(o.date)} ${o.time} 일정을 등록했습니다`)};
+$('ev-msg').onclick=e=>{const b=e.target.closest('[data-pick],[data-openev]');if(!b)return;if(b.dataset.pick){$('ev-parcel').value=b.dataset.pick;evMsg('')}else openEvent(b.dataset.openev)};
+['ev-parcel','ev-date','ev-time'].forEach(i=>$(i).addEventListener('input',()=>{$('ev-form').dataset.ok='';evMsg('')}));
+$('ev-del').onclick=()=>{if(!evEdit)return;if($('ev-del').dataset.ok!=='1'){$('ev-del').dataset.ok='1';$('ev-del').textContent='한 번 더 누르면 삭제';return}S.events=S.events.filter(x=>x!==evEdit);restatus(P(evEdit.pid));save();$('ev-del').dataset.ok='';$('ev-del').textContent='삭제';$('m-event').classList.remove('on');render();toast('일정을 삭제했습니다')};
+
+/* ---------- 필지 칸 목록 (실제 지도 연계 전) ---------- */
+let mapHl=null;
+function renderMap(){
+  $('map-date').value=ui.mapDate;$('map-q').value=ui.mapQ;
+  const ev=evOn(ui.mapDate).filter(e=>e.state!=='취소');const order=new Map();ev.forEach((e,i)=>{if(!order.has(e.pid))order.set(e.pid,i+1)});
+  const q=ui.mapQ.trim();const match=q?new Set(S.parcels.filter(p=>p.jibun.includes(q)||p.owner.includes(q)||(p.co||'').includes(q)).map(p=>p.id)):null;
+  $('legend').innerHTML=ST.map(x=>`<span class="badge" style="background:none;padding:0"><i style="background:${x.c}"></i>${x.k}</span>`).join('')+`<span class="badge" style="background:none;padding:0"><span class="pin" style="width:26px;height:26px">1</span>그날 방문 순서</span>`;
+  $('tiles').innerHTML=S.parcels.length?S.parcels.map(p=>`<button class="tile ${mapHl===p.id?'hl':''} ${match&&!match.has(p.id)?'dim':''}" data-open="${esc(p.id)}" style="border-left-color:${stC(p.status)}"><b>${esc(p.jibun)}${p.demo?'<span class="demo">예시</span>':''}</b><span>${esc(p.owner)}</span><span>${esc(p.status)}</span>${order.has(p.id)?`<span class="pin">${order.get(p.id)}</span>`:''}</button>`).join(''):emptyPanel();
+  const list=match&&q?S.parcels.filter(p=>match.has(p.id)).slice(0,30):null;
+  $('map-side').innerHTML=`<div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:12px"><div style="flex:1"><div class="note">표시한 날</div><div style="font-size:1.5rem;font-weight:900;line-height:1.1">${fmtD(ui.mapDate)}</div><div class="note">방문 ${ev.length}곳 · 칸의 번호가 방문 순서</div></div><button class="pri" data-new="${ui.mapDate}">일정 추가</button></div>`+
+   (list?`<h3 style="margin-top:0">검색 결과 ${list.length}건</h3><div class="ag">${list.map(p=>`<button class="card" style="text-align:left;font-weight:400" data-open="${esc(p.id)}"><span class="who">${esc(p.jibun)} · ${esc(p.owner)}</span>${badge(p.status)}</button>`).join('')||'<p class="empty">찾는 필지가 없습니다.</p>'}</div>`:agendaList(ui.mapDate));
+  if(mapHl)document.querySelector(`.tile[data-open="${CSS.escape(mapHl)}"]`)?.scrollIntoView({block:'nearest'});
+}
+$('map-date').onchange=e=>{ui.mapDate=e.target.value||TODAY;renderMap()};
+$('map-q').oninput=e=>{ui.mapQ=e.target.value;renderMap()};
+
+/* ---------- 필지 추가·수정·삭제, 예시 ---------- */
+const emptyPanel=()=>`<div class="panel" style="grid-column:1/-1;text-align:center;padding:32px 16px"><p style="font-size:1.2rem;font-weight:700;margin:0 0 6px">아직 필지가 없습니다</p><p class="note" style="margin:0 0 14px">담당 필지를 추가하거나, 먼저 예시 하나로 시험해 보세요.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="pri" data-act="add-parcel">필지 추가</button><button data-act="demo-add">예시 넣기</button></div></div>`;
+let pcEdit=null;
+const pcMsg=h=>{$('pc-msg').innerHTML=h};
+function openParcelForm(id){pcEdit=id?P(id):null;const p=pcEdit||{};
+  $('pc-title').textContent=pcEdit?'소유자·필지 정보 수정':'필지 추가';
+  for(const k of ['jibun','owner','phone','co','memo'])$('pc-'+k).value=p[k]||'';
+  $('pc-del').style.display=pcEdit?'':'none';$('pc-del').dataset.ok='';$('pc-del').textContent='필지 삭제';pcMsg('');
+  $('m-parcel').classList.add('on');setTimeout(()=>$('pc-jibun').focus(),30)}
+$('pc-cancel').onclick=()=>$('m-parcel').classList.remove('on');
+['jibun','owner','phone','co','memo'].forEach(k=>$('pc-'+k).addEventListener('input',()=>pcMsg('')));
+$('pc-form').onsubmit=e=>{e.preventDefault();
+  const r=checkParcel({jibun:$('pc-jibun').value,owner:$('pc-owner').value,phone:$('pc-phone').value,co:$('pc-co').value,memo:$('pc-memo').value},pcEdit&&pcEdit.id);
+  if(r.err){pcMsg(esc(r.err)+(r.dup?`<div class="tags"><button type="button" class="tag" data-pcopen="${esc(r.dup)}">그 필지 열기</button></div>`:''));$('pc-'+r.f).focus();return}
+  if(pcEdit){Object.assign(pcEdit,r.v);save();$('m-parcel').classList.remove('on');render();toast('소유자·필지 정보를 고쳤습니다')}
+  else{const np={id:'p'+uid(),...r.v,status:'미연락'};S.parcels.push(np);save();$('m-parcel').classList.remove('on');render();openParcel(np.id);toast(`${np.jibun} 필지를 추가했습니다. 일정을 잡아 보세요.`)}};
+$('pc-msg').onclick=e=>{const b=e.target.closest('[data-pcopen]');if(b){$('m-parcel').classList.remove('on');openParcel(b.dataset.pcopen)}};
+async function removeParcels(ids){const set=new Set(ids);S.parcels=S.parcels.filter(p=>!set.has(p.id));for(const k of ['events','contacts','notes'])S[k]=S[k].filter(x=>!set.has(x.pid));
+  for(const x of photos.filter(x=>set.has(x.pid)))await delPhoto(x.id);if(set.has(ui.parcel)){ui.parcel=null;$('drawer').classList.remove('on')}save();render()}
+$('pc-del').onclick=async()=>{if(!pcEdit)return;const b=$('pc-del');
+  if(b.dataset.ok!=='1'){const ne=S.events.filter(e=>e.pid===pcEdit.id).length,nn=S.notes.filter(n=>n.pid===pcEdit.id).length;b.dataset.ok='1';b.textContent='한 번 더 누르면 삭제';pcMsg(`이 필지를 지우면 일정 ${ne}건, 협의 기록 ${nn}건, 사진도 함께 지워집니다. 되돌릴 수 없습니다.`);return}
+  const j=pcEdit.jibun;$('m-parcel').classList.remove('on');await removeParcels([pcEdit.id]);toast(`${j} 필지를 삭제했습니다`)};
+function demoAdd(){if(S.parcels.some(p=>p.demo)){toast('예시가 이미 있습니다');return}
+  if(S.parcels.some(p=>p.jibun===DEMO.jibun)){toast(`‘${DEMO.jibun}’ 지번을 이미 쓰고 있어 예시를 넣지 않았습니다`);return}
+  const id='p'+uid();S.parcels.push({id,jibun:DEMO.jibun,owner:DEMO.owner,phone:'',co:'',memo:'시험용 예시 필지입니다. 다 써 본 뒤 [예시 지우기]로 지우세요.',status:'일정확정',demo:true});
+  S.events.push({id:uid(),pid:id,date:TODAY,time:'10:00',type:'면담',place:'현장',memo:'',state:'예정',result:''});
+  ui.date=TODAY;ui.mapDate=TODAY;save();render();toast(`예시를 넣었습니다: ${DEMO.jibun} · ${DEMO.owner}, 오늘 10:00 면담`)}
+async function demoDel(){const ids=S.parcels.filter(p=>p.demo).map(p=>p.id);if(!ids.length){toast('지울 예시가 없습니다');return}await removeParcels(ids);toast('예시를 지웠습니다. 직접 넣은 자료는 그대로입니다.')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='add-parcel')openParcelForm(null);else if(a==='edit-parcel')openParcelForm(ui.parcel);else if(a==='demo-add')demoAdd();else if(a==='demo-del')demoDel()});
+
+/* ---------- drawer ---------- */
+const emptyDraft=()=>({topics:[],action:'',text:'',editId:null});
+let noteDraft=emptyDraft();
+function openParcel(pid){if(ui.parcel!==pid)noteDraft=emptyDraft();ui.parcel=pid;mapHl=pid;renderDrawer();$('drawer').classList.add('on');if(ui.view==='map')renderMap()}
+function closeParcel(){ui.parcel=null;$('drawer').classList.remove('on');if(ui.view==='map'){mapHl=null;renderMap()}}
+function renderDrawer(){
+  const p=P(ui.parcel);if(!p)return closeParcel();
+  const ev=evOf(p.id),ct=S.contacts.filter(c=>c.pid===p.id).sort((a,b)=>b.ts-a.ts),nt=S.notes.filter(n=>n.pid===p.id).sort((a,b)=>b.ts-a.ts),ph=photos.filter(x=>x.pid===p.id);
+  $('dr-head').innerHTML=`<div style="flex:1"><div class="note">필지</div><h2>${esc(p.jibun)}${p.demo?'<span class="demo">예시</span>':''}</h2><div style="margin-top:6px">${badge(p.status)}</div></div><button class="sm" id="dr-map">지도 탭</button><button class="sm ink" id="dr-close" aria-label="닫기">닫기</button>`;
+  $('dr-body').innerHTML=`
+  <section><h3>소유자 <span class="sp"></span><button class="sm" data-act="edit-parcel">정보 수정</button></h3><dl>
+    <dt>성명</dt><dd style="font-size:1.25rem;font-weight:900">${esc(p.owner)}</dd>
+    <dt>위치</dt><dd>${gmapBtn(p,'sm')}${S.city?'':'<div class="note">자료 탭에서 시·구를 넣으면 더 정확히 찾습니다.</div>'}</dd>
+    <dt>연락처</dt><dd>${p.phone?`<a href="tel:${esc(p.phone)}" style="color:inherit">${esc(p.phone)}</a>`:'<span class="note">없음</span>'}</dd>
+    ${p.co?`<dt>공유자</dt><dd>${esc(p.co)}</dd>`:''}
+    ${p.memo?`<dt>메모</dt><dd>${esc(p.memo)}</dd>`:''}</dl></section>
+  <section><h3>진행 단계</h3><div class="stsel" id="dr-st">${ST.map(s=>`<button class="tag" data-st="${s.k}" aria-pressed="${p.status===s.k}"><span class="badge" style="background:none;padding:0"><i style="background:${s.c}"></i>${s.k}</span></button>`).join('')}</div></section>
+  <section><h3>일정 <span class="sp"></span><button class="sm pri" data-new="${ui.date>=TODAY?ui.date:TODAY}" data-pid="${esc(p.id)}">일정 추가</button></h3>
+    <ul class="log">${ev.map(e=>`<li><button class="ghost sm" style="padding:0;min-height:0;text-align:left;font-weight:500" data-ev="${esc(e.id)}">${fmtD(e.date)} ${esc(e.time)} · ${esc(e.type)} · ${esc(e.state)}</button><small>${esc(e.place)}${e.result?' · 결과: '+esc(e.result):''}</small></li>`).join('')||'<li class="note">아직 일정이 없습니다.</li>'}</ul></section>
+  <section id="dr-note" class="${noteDraft.editId?'editing':''}"><h3>협의 기록${noteDraft.editId?' <span class="badge">고치는 중</span>':''}</h3>
+    <div class="note" style="margin-bottom:6px">협의 내용 (여러 개 선택)</div>
+    <div class="tags" id="nt-topics">${TOPICS.map(t=>`<button class="tag" data-t="${t}" aria-pressed="${noteDraft.topics.includes(t)}">${t}</button>`).join('')}</div>
+    <div class="note" style="margin:10px 0 6px">앞으로의 처리 방법</div>
+    <div class="tags" id="nt-acts">${ACTIONS.map(t=>`<button class="tag act" data-a="${t}" aria-pressed="${noteDraft.action===t}">${t}</button>`).join('')}</div>
+    <textarea id="nt-text" placeholder="소유자 의견, 특이사항 (선택)" style="margin-top:10px">${esc(noteDraft.text)}</textarea>
+    <button class="pri" id="nt-save" style="width:100%;margin-top:8px">${noteDraft.editId?'고친 내용 저장':'협의 내용 저장'}</button>
+    ${noteDraft.editId?'<button id="nt-cancel" style="width:100%;margin-top:6px">고치기 취소</button>':''}
+    <ul class="log" id="nt-log">${nt.map(n=>`<li><b>${esc(n.topics.join(', ')||'기록')}</b> → ${esc(n.action||'-')}${n.text?`<br>${esc(n.text)}`:''}<small>${fmtTs(n.ts)}${n.ets?' · 고침 '+fmtTs(n.ets):''}</small><div class="rec"><button class="ghost" data-nedit="${esc(n.id)}" ${noteDraft.editId===n.id?'disabled':''}>수정</button><button class="ghost" data-ndel="${esc(n.id)}">삭제</button></div></li>`).join('')}</ul></section>
+  <section><h3>현장 사진 <span class="note">${ph.length}장</span><span class="sp"></span><span class="filebtn"><button class="sm pri" tabindex="-1">사진 찍기·추가</button><input type="file" id="ph-in" accept="image/*" capture="environment" multiple aria-label="사진 찍기·추가"></span></h3>
+    <div class="thumbs">${ph.map(x=>`<img src="${esc(x.src)}" alt="${esc(p.jibun)} ${fmtTs(x.ts)}" data-img="${esc(x.id)}">`).join('')||'<span class="note">사진이 없습니다.</span>'}</div></section>
+  <section><h3>연락 이력</h3><div class="tags"><button class="sm ink" id="c-sms">문자 작성</button><button class="sm" data-log="전화">전화 기록</button><button class="sm" data-log="우편">우편 기록</button></div>
+    <ul class="log">${ct.map(c=>`<li><b>${esc(c.kind)}</b> ${esc(c.text)}<small>${fmtTs(c.ts)}</small></li>`).join('')||'<li class="note">연락 이력이 없습니다.</li>'}</ul></section>`;
+  $('dr-close').onclick=closeParcel;
+  $('dr-map').onclick=()=>{const e=ev.find(x=>x.state==='예정');if(e)ui.mapDate=e.date;mapHl=p.id;if(ui.view==='map'){renderMap()}else location.hash='map';if(innerWidth<700)closeParcel()};
+  $('dr-st').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;p.status=b.dataset.st;p.manual=true;save();render()};
+  $('nt-topics').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;noteDraft.topics=noteDraft.topics.includes(t)?noteDraft.topics.filter(x=>x!==t):[...noteDraft.topics,t];b.setAttribute('aria-pressed',noteDraft.topics.includes(t))};
+  $('nt-acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;noteDraft.action=noteDraft.action===b.dataset.a?'':b.dataset.a;$('nt-acts').querySelectorAll('[data-a]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.a===noteDraft.action))};
+  $('nt-text').oninput=e=>noteDraft.text=e.target.value;
+  // 바꾸기 전 상태를 기억해 두었다가 [되돌리기]로 복원
+  const snap=()=>{const b={notes:JSON.stringify(S.notes),status:p.status,manual:p.manual};return()=>{S.notes=JSON.parse(b.notes);p.status=b.status;if(b.manual)p.manual=true;else delete p.manual;noteDraft=emptyDraft();save();render();toast('되돌렸습니다')}};
+  $('nt-save').onclick=()=>{if(!noteDraft.topics.length&&!noteDraft.action&&!noteDraft.text.trim()){toast('협의 내용이나 처리 방법을 하나 이상 고르세요');return}
+    const undo=snap(),ed=noteDraft.editId&&S.notes.find(n=>n.id===noteDraft.editId);
+    if(ed)Object.assign(ed,{topics:noteDraft.topics,action:noteDraft.action,text:noteDraft.text.trim(),ets:Date.now()});
+    else S.notes.push({id:uid(),pid:p.id,ts:Date.now(),topics:noteDraft.topics,action:noteDraft.action,text:noteDraft.text.trim()});
+    restatus(p,true);
+    const reVisit=!ed&&noteDraft.action==='재방문 일정 잡기';noteDraft=emptyDraft();save();render();
+    toast(ed?`기록을 고쳤습니다 · 단계 ${p.status}`:reVisit?'저장했습니다. 재방문 일정을 잡으세요.':`협의 내용을 저장했습니다 · 단계 ${p.status}`,undo);if(reVisit)openEvent(null,{date:addD(TODAY,7),pid:p.id})};
+  $('nt-cancel')&&($('nt-cancel').onclick=()=>{noteDraft=emptyDraft();renderDrawer()});
+  $('nt-log').onclick=e=>{const b=e.target.closest('[data-nedit],[data-ndel]');if(!b)return;
+    if(b.dataset.nedit){const n=S.notes.find(x=>x.id===b.dataset.nedit);if(!n)return;noteDraft={topics:[...n.topics],action:n.action||'',text:n.text||'',editId:n.id};renderDrawer();$('dr-note').scrollIntoView({block:'start'});return}
+    if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='한 번 더 누르면 삭제';return}
+    const undo=snap();S.notes=S.notes.filter(x=>x.id!==b.dataset.ndel);if(noteDraft.editId===b.dataset.ndel)noteDraft=emptyDraft();restatus(p,true);save();render();toast(`기록을 삭제했습니다 · 단계 ${p.status}`,undo)};
+  $('ph-in').onchange=async e=>{const fs=[...e.target.files];let n=0;for(const f of fs){try{const src=await shrink(f);await putPhoto({id:uid(),pid:p.id,ts:f.lastModified&&Math.abs(Date.now()-f.lastModified)<864e5*365?f.lastModified:Date.now(),src,name:f.name});n++}catch(x){}}toast(`사진 ${n}장을 ${p.jibun}에 저장했습니다`);renderDrawer();if(ui.view==='photos')renderPhotos()};
+  $('c-sms').onclick=()=>openSms(p);
+  $('dr-body').querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>openLog(p,b.dataset.log));
+  $('dr-body').querySelectorAll('[data-img]').forEach(i=>i.onclick=()=>openImg(i.dataset.img));
+}
+
+/* sms / log */
+let smsP=null,logCtx=null;
+const TPL=p=>{const e=evOf(p.id).find(x=>x.state==='예정');return {
+ '첫 안내':`[${S.org||'기관명'} 지적재조사] ${p.owner}님, ${p.jibun} 토지의 경계설정 협의를 위해 연락드립니다. 편하신 날짜와 시간을 알려주시면 방문하여 설명드리겠습니다.`,
+ '일정 안내':e?`[${S.org||'기관명'} 지적재조사] ${p.owner}님, ${fmtD(e.date)} ${e.time}에 ${e.place||'현장'}에서 ${p.jibun} 경계 ${e.type} 예정입니다. 변경이 필요하시면 연락 주세요.`:`[${S.org||'기관명'} 지적재조사] ${p.owner}님, ${p.jibun} 경계 협의 일정 안내드립니다.`,
+ '재방문 요청':`[${S.org||'기관명'} 지적재조사] ${p.owner}님, ${p.jibun} 경계 협의 관련으로 한 번 더 뵙고 설명드리고자 합니다. 가능한 일정을 알려주세요.`}};
+function openSms(p){smsP=p;const t=TPL(p);$('sms-to').value=`${p.owner} ${p.phone}`;$('sms-tpl').innerHTML=Object.keys(t).map((k,i)=>`<button type="button" class="tag" data-k="${k}" aria-pressed="${i===0}">${k}</button>`).join('');$('sms-text').value=Object.values(t)[0];$('m-sms').classList.add('on')}
+$('sms-tpl').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;$('sms-text').value=TPL(smsP)[b.dataset.k];$('sms-tpl').querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('sms-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('sms-text').value);toast('문안을 복사했습니다')}catch(e){$('sms-text').select();toast('복사가 막혀 있어 내용을 선택했습니다')}};
+$('sms-close').onclick=()=>$('m-sms').classList.remove('on');
+$('sms-form').onsubmit=e=>{e.preventDefault();S.contacts.push({id:uid(),pid:smsP.id,ts:Date.now(),kind:'문자',text:$('sms-text').value.slice(0,60)+($('sms-text').value.length>60?'…':'')});save();$('m-sms').classList.remove('on');render();toast('문자 이력을 남겼습니다')};
+function openLog(p,kind){logCtx={p,kind};$('log-title').textContent=kind+' 기록 · '+p.owner;$('log-text').value='';$('m-log').classList.add('on');setTimeout(()=>$('log-text').focus(),30)}
+$('log-close').onclick=()=>$('m-log').classList.remove('on');
+$('log-form').onsubmit=e=>{e.preventDefault();S.contacts.push({id:uid(),pid:logCtx.p.id,ts:Date.now(),kind:logCtx.kind,text:$('log-text').value.trim()||logCtx.kind+' 연락'});save();$('m-log').classList.remove('on');render();toast('연락 이력을 남겼습니다')};
+let lbId=null;
+function openImg(id){const x=photos.find(q=>q.id===id);if(!x)return;lbId=id;$('lb-img').src=x.src;$('lb-cap').textContent=`${P(x.pid)?.jibun||''} · ${fmtTs(x.ts)}`;$('lb-del').textContent='사진 삭제';$('lb-del').dataset.ok='';$('m-img').classList.add('on')}
+$('lb-close').onclick=()=>$('m-img').classList.remove('on');
+$('lb-del').onclick=async()=>{if($('lb-del').dataset.ok!=='1'){$('lb-del').dataset.ok='1';$('lb-del').textContent='한 번 더 누르면 삭제';return}await delPhoto(lbId);ui.sel=ui.sel.filter(x=>x!==lbId);$('m-img').classList.remove('on');render();toast('사진을 삭제했습니다')};
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on')}));
+addEventListener('keydown',e=>{if(e.key==='Escape'){const m=document.querySelector('.modal.on');if(m)m.classList.remove('on');else if(ui.parcel)closeParcel()}});
+
+/* ---------- status ---------- */
+function metrics(){
+  const done=S.parcels.filter(p=>p.status==='협의완료');
+  const days=done.map(p=>{const c=S.contacts.filter(x=>x.pid===p.id).map(x=>x.ts),n=S.notes.filter(x=>x.pid===p.id&&x.action==='합의(서명 예정)').map(x=>x.ts);if(!c.length||!n.length)return null;return(Math.max(...n)-Math.min(...c))/864e5}).filter(x=>x!=null&&x>=0);
+  const touched=S.parcels.filter(p=>p.status!=='미연락');
+  const per=touched.length?(S.contacts.filter(c=>touched.some(p=>p.id===c.pid)).length+S.events.filter(e=>e.state==='완료').length)/touched.length:0;
+  const wk0=addD(TODAY,-pd(TODAY).getDay());const wk=S.events.filter(e=>e.date>=wk0&&e.date<=addD(wk0,6)&&e.state!=='취소').length;
+  return {avg:days.length?Math.round(days.reduce((a,b)=>a+b,0)/days.length):null,per:Math.round(per*10)/10,wk};
+}
+function renderStatus(){
+  if(!S.parcels.length){$('status-body').innerHTML=`<h2 style="font-size:2rem;margin:8px 0 16px;font-weight:900">진행현황</h2>${emptyPanel()}`;return}
+  const n=S.parcels.length,cnt=Object.fromEntries(ST.map(s=>[s.k,S.parcels.filter(p=>p.status===s.k).length])),m=metrics();
+  const pct=Math.round(cnt['협의완료']/n*100);
+  const q=ui.stQ.trim();
+  const rows=S.parcels.filter(p=>(!ui.stFilter||p.status===ui.stFilter)&&(!q||p.jibun.includes(q)||p.owner.includes(q)));
+  const lastOf=p=>{const e=evOf(p.id);const nx=e.find(x=>x.state==='예정'&&x.date>=TODAY);return nx?`${fmtD(nx.date)} ${nx.time}`:''};
+  $('status-body').innerHTML=`
+  <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:8px 0 18px"><div style="flex:1;min-width:260px"><div class="note">${esc(S.district)} 진행현황 · ${fmtD(TODAY)} 기준</div><h2 style="font-size:clamp(2rem,5vw,3.2rem);line-height:1.05;margin:4px 0 0;font-weight:900">${n}필지 중 <span class="num" style="color:var(--acc-ink)">${cnt['협의완료']}</span>필지 협의 완료 (${pct}%)</h2></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="rep-copy">보고용 요약 복사</button><button id="rep-csv" class="ink" ${downloads?'':'hidden'}>필지 목록 CSV 받기</button></div></div>
+  <div class="kpis">${ST.map(s=>`<button class="kpi" data-f="${s.k}" aria-pressed="${ui.stFilter===s.k}"><b class="num">${cnt[s.k]}</b><span><i style="width:10px;height:10px;border-radius:50%;background:${s.c};display:inline-block"></i>${s.k}</span></button>`).join('')}</div>
+  <div class="stack-bar" role="img" aria-label="단계별 비율">${ST.map(s=>`<div style="width:${cnt[s.k]/n*100}%;background:${s.c}" title="${s.k} ${cnt[s.k]}"></div>`).join('')}</div>
+  <div class="metrics">
+    <div class="metric"><b class="num">${m.avg??'–'}<small style="font-size:1rem">일</small></b><p>평균 합의 기간 · 첫 연락부터 합의 기록까지</p></div>
+    <div class="metric"><b class="num">${m.per}<small style="font-size:1rem">회</small></b><p>필지당 연락·방문 횟수 · 연락한 필지 기준</p></div>
+    <div class="metric"><b class="num">${m.wk}<small style="font-size:1rem">건</small></b><p>이번 주 잡힌 일정</p></div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0;flex:1">${ui.stFilter?esc(ui.stFilter)+' ':'전체 '}필지 ${rows.length}건</h3><button class="sm pri" data-act="add-parcel">필지 추가</button>${ui.stFilter?'<button class="sm" id="st-clear">필터 해제</button>':''}<input type="search" id="st-q" placeholder="지번·소유자 검색" value="${esc(ui.stQ)}" style="max-width:240px"></div>
+  <table class="stack"><thead><tr><th>지번</th><th>소유자</th><th>단계</th><th>다음 일정</th><th>최근 처리 방법</th></tr></thead><tbody>
+  ${rows.map(p=>{const nt=S.notes.filter(x=>x.pid===p.id).sort((a,b)=>b.ts-a.ts)[0];return `<tr data-open="${esc(p.id)}"><td><b>${esc(p.jibun)}</b>${p.demo?'<span class="demo">예시</span>':''}</td><td>${esc(p.owner)}</td><td>${badge(p.status)}</td><td>${esc(lastOf(p))}</td><td>${esc(nt?.action||'')}</td></tr>`}).join('')}
+  </tbody></table>${rows.length?'':'<p class="empty">찾는 필지가 없습니다.</p>'}
+  <p class="note">합의 기간·연락 횟수는 PRD 성공 지표 측정용입니다. 도입 전 기준값을 정하면 비교 칸을 더할 수 있습니다.</p>`;
+  $('status-body').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ui.stFilter=ui.stFilter===b.dataset.f?'':b.dataset.f;renderStatus()});
+  $('st-clear')&&($('st-clear').onclick=()=>{ui.stFilter='';renderStatus()});
+  $('st-q').oninput=e=>{ui.stQ=e.target.value;const pos=e.target.selectionStart;renderStatus();$('st-q').focus();$('st-q').setSelectionRange(pos,pos)};
+  $('rep-copy').onclick=async()=>{const txt=`[${S.district} 경계설정 협의 진행현황] ${TODAY} 기준\n총 ${n}필지\n${ST.map(s=>`- ${s.k}: ${cnt[s.k]}필지 (${Math.round(cnt[s.k]/n*100)}%)`).join('\n')}\n평균 합의 기간: ${m.avg??'-'}일\n필지당 연락·방문: ${m.per}회\n이번 주 일정: ${m.wk}건`;try{await navigator.clipboard.writeText(txt);toast('보고용 요약을 복사했습니다')}catch(e){toast('복사가 막혀 있습니다')}};
+  $('rep-csv').onclick=()=>dl(`진행현황_${TODAY}.csv`,'\ufeff'+toCSV([['지번','소유자','공유자','단계','다음 일정','최근 처리 방법','협의 기록 수','연락 수'],...S.parcels.map(p=>{const nt=S.notes.filter(x=>x.pid===p.id);return[p.jibun,p.owner,p.co,p.status,lastOf(p),nt.sort((a,b)=>b.ts-a.ts)[0]?.action||'',nt.length,S.contacts.filter(c=>c.pid===p.id).length]})]),`status-${TODAY}.csv`);
+}
+// 엑셀이 = + - @ 로 시작하는 글을 수식으로 실행하지 않도록 앞에 ' 를 붙임(숫자는 그대로)
+const toCSV=rows=>rows.map(r=>r.map(v=>{if(typeof v!=='number'){v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v}else v=String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
+// claude.ai 밖(일반 웹 주소, Vercel 등)에서는 브라우저 기본 다운로드로 파일을 받음
+const MIME={csv:'text/csv;charset=utf-8',json:'application/json',zip:'application/zip'};
+const webDownloads={web:true,save:async({filename,data,web})=>{filename=web||filename;const b=data instanceof Blob?data:new Blob([data],{type:MIME[filename.split('.').pop()]||'application/octet-stream'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename.replace(/[\\/:*?"<>|]/g,'_');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
+async function dl(filename,data,web){if(!downloads){toast('이 화면에서는 파일을 받을 수 없습니다');return}try{await downloads.save(downloads.web?{filename,data,web}:{filename,data});toast(downloads.web?'파일 받기를 시작했습니다. 브라우저의 다운로드 폴더를 확인하세요.':'파일을 저장했습니다')}catch(e){toast(e?.code==='declined'?'저장을 취소했습니다':'파일을 저장하지 못했습니다')}}
+
+/* ---------- photos ---------- */
+function renderPhotos(){
+  const sel=new Set(ui.sel.filter(id=>photos.some(p=>p.id===id)));ui.sel=[...sel];
+  $('photos-body').innerHTML=`<div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:8px 0 16px"><div style="flex:1"><h2 style="font-size:2rem;margin:0;font-weight:900;line-height:1.1">현장 사진 <span class="num">${photos.length}</span>장</h2><div class="note">필지에서 찍은 사진이 촬영 일시와 함께 모입니다. 골라서 또는 전체를 ZIP 한 파일로 내보냅니다.</div></div>
+  <button id="ph-all">${sel.size===photos.length&&photos.length?'선택 해제':'전체 선택'}</button><button class="pri" id="ph-exp" ${photos.length&&downloads?'':'disabled'}>${sel.size?`선택한 ${sel.size}장 내보내기`:'전체 내보내기'}</button></div>
+  ${downloads?'':'<p class="note">이 화면에서는 내보내기를 쓸 수 없습니다.</p>'}
+  ${photos.length?`<div class="pgrid">${photos.map(x=>{const p=P(x.pid);return `<div class="ph ${sel.has(x.id)?'sel':''}"><img src="${esc(x.src)}" alt="${esc(p?.jibun||'')}"><label><input type="checkbox" data-s="${esc(x.id)}" ${sel.has(x.id)?'checked':''} aria-label="${esc(p?.jibun||'')} ${fmtTs(x.ts)} 선택"></label><div class="cap"><b>${esc(p?.jibun||'필지 없음')}</b><br>${fmtTs(x.ts)}</div></div>`}).join('')}</div>`
+   :`<div class="panel" style="text-align:center;padding:40px 16px"><p style="font-size:1.2rem;font-weight:700;margin:0 0 6px">아직 사진이 없습니다</p><p class="note" style="margin:0 0 12px">달력이나 지도에서 필지를 열고 ‘사진 찍기·추가’를 누르세요.</p><button class="ink" data-gomap="${TODAY}">지도로 가기</button></div>`}
+  <p class="note" style="margin-top:16px">내보낸 파일 이름: 지번_촬영일시.jpg · 내보내기는 담당자 PC에서만 하고, 내려받은 파일은 내부 문서관리에 올린 뒤 지우는 것을 권합니다.</p>`;
+  $('ph-all').onclick=()=>{ui.sel=sel.size===photos.length?[]:photos.map(x=>x.id);renderPhotos()};
+  $('photos-body').querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{const id=c.dataset.s;ui.sel=c.checked?[...ui.sel,id]:ui.sel.filter(x=>x!==id);renderPhotos()});
+  $('ph-exp').onclick=()=>{const list=sel.size?photos.filter(x=>sel.has(x.id)):photos;const used={};
+    const files=list.map(x=>{const p=P(x.pid);const d=new Date(x.ts);let nm=`${(p?.jibun||'미지정').replace(/\s+/g,'_')}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;used[nm]=(used[nm]||0)+1;if(used[nm]>1)nm+='_'+used[nm];return{name:nm+'.jpg',data:b64(x.src)}});
+    dl(`현장사진_${S.district}_${TODAY}.zip`,zip(files),`photos-${TODAY}.zip`)};
+}
+const b64=src=>{const s=atob(src.split(',')[1]);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  for(const f of files){const nm=enc.encode(f.name),c=crc32(f.data),h=new DataView(new ArrayBuffer(30));
+    [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,tm,2],[12,dt,2],[14,c,4],[18,f.data.length,4],[22,f.data.length,4],[26,nm.length,2],[28,0,2]].forEach(([o,v,s])=>s===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+    parts.push(new Uint8Array(h.buffer),nm,f.data);
+    const g=new DataView(new ArrayBuffer(46));[[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,tm,2],[14,dt,2],[16,c,4],[20,f.data.length,4],[24,f.data.length,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,s])=>s===4?g.setUint32(o,v,true):g.setUint16(o,v,true));
+    cd.push(new Uint8Array(g.buffer),nm);off+=30+nm.length+f.data.length}
+  const cdSize=cd.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));[[0,0x06054b50,4],[8,files.length,2],[10,files.length,2],[12,cdSize,4],[16,off,4]].forEach(([o,v,s])=>s===4?e.setUint32(o,v,true):e.setUint16(o,v,true));
+  return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/zip'})}
+
+/* ---------- data (import/export) ---------- */
+function renderData(){
+  const hasDemo=S.parcels.some(p=>p.demo);
+  $('data-body').innerHTML=`<h2 style="font-size:2rem;margin:8px 0 16px;font-weight:900">자료</h2>
+  <div class="panel"><h3>사업 정보</h3>
+   <form id="biz-form" novalidate><div class="fr"><label class="f">사업지구 이름<input id="dt-district" autocomplete="off" placeholder="예: ○○지구"></label><label class="f">기관명 (문자 문안에 들어감)<input id="dt-org" autocomplete="off" placeholder="예: ○○구청"></label></div>
+   <label class="f" style="margin-top:12px">시·구 (구글 지도 검색에 지번 앞에 붙음)<input id="dt-city" autocomplete="off" placeholder="예: ○○시 ○○구"></label>
+   <p class="note" style="margin:6px 0 0">[구글 지도]를 누르면 ‘시·구 + 지번’만 구글로 보냅니다. 소유자 이름과 연락처는 보내지 않습니다.</p>
+   <p class="err" id="biz-msg" role="alert"></p><button class="pri" style="margin-top:8px">저장</button></form></div>
+  <div class="panel"><h3>필지</h3><p style="margin-top:0">지금 ${S.parcels.length}필지가 있습니다. 필지를 하나씩 추가하고, 필지창의 ‘정보 수정’에서 고치거나 지웁니다.</p><button class="pri" data-act="add-parcel">필지 추가</button></div>
+  <div class="panel"><h3>예시로 시험해 보기</h3><p style="margin-top:0">[예시 넣기]를 누르면 시험용 필지 하나(${esc(DEMO.jibun)} · ${esc(DEMO.owner)})와 오늘 10:00 면담 일정이 들어갑니다. 화면에 ‘예시’ 표시가 붙고, [예시 지우기]는 이 예시만 지웁니다.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ink" data-act="demo-add" ${hasDemo?'disabled':''}>${hasDemo?'예시가 들어 있음':'예시 넣기'}</button><button data-act="demo-del" ${hasDemo?'':'disabled'}>예시 지우기</button></div></div>
+  <div class="panel"><h3>필지 목록 한꺼번에 불러오기 (CSV)</h3><p style="margin-top:0">첫 줄이 아래와 같은 CSV 파일을 고르면 필지를 한꺼번에 넣습니다. 같은 지번이 있으면 소유자·연락처·공유자만 고치고, 일정과 기록은 그대로 둡니다. 형식이 틀린 줄은 넣지 않고 줄 번호를 알려 줍니다.</p>
+   <pre>지번,소유자,연락처,공유자</pre>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="filebtn"><button tabindex="-1">CSV 파일 고르기</button><input type="file" id="imp-csv" accept=".csv,text/csv" aria-label="필지 목록 CSV 파일 고르기"></span>${downloads?'<button id="tpl-csv">빈 양식 받기</button>':''}</div>
+   <p class="note" id="imp-msg" role="status"></p></div>
+  <div class="panel"><h3>백업과 옮기기</h3><p style="margin-top:0">자료는 이 기기의 브라우저에만, 지금 쓰는 주소별로 따로 저장됩니다. 주소가 바뀌거나 브라우저 기록을 지우면 보이지 않으니 백업 파일을 자주 받아 두세요. 다른 기기로 옮기거나 보관하려면 백업 파일을 받으세요. 사진은 백업 파일에 들어가지 않습니다. 여러 사람이 같이 쓰는 기기에서는 실제 소유자 정보를 넣지 마세요.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">${downloads?'<button class="ink" id="bk-out">백업 파일 받기 (.json)</button>':''}<span class="filebtn"><button tabindex="-1">백업 파일 불러오기</button><input type="file" id="bk-in" accept=".json,application/json" aria-label="백업 파일 불러오기"></span><button id="bk-reset" class="ghost">모든 자료 지우기</button></div><p class="err" id="bk-msg" role="alert"></p></div>
+  <div class="panel"><h3>아직 정해지지 않은 것</h3>
+   <table><tbody>
+   <tr><td><b>지도</b></td><td>앱 안의 지도 탭은 필지 칸 목록입니다. 실제 위치는 [구글 지도] 버튼으로 구글 지도를 새 창에서 열어 봅니다(시·구 + 지번 검색). 앱 안에 지도를 넣는 것은 지도 API와 인증키가 정해진 뒤에 합니다.</td></tr>
+   <tr><td><b>저장 위치</b></td><td>지금은 이 기기 브라우저에 저장합니다. 도입 때 청 내부망 서버로 옮깁니다.</td></tr>
+   <tr><td><b>진행 단계</b></td><td>미연락 · 일정확정 · 협의중 · 미합의 · 협의완료 (명칭 확정 전)</td></tr>
+   </tbody></table></div>`;
+  $('dt-district').value=S.district||'';$('dt-org').value=S.org||'';$('dt-city').value=S.city||'';
+  $('biz-form').onsubmit=e=>{e.preventDefault();const d=$('dt-district').value.trim(),o=$('dt-org').value.trim(),c=$('dt-city').value.trim().replace(/\s+/g,' ');
+    if(d.length>40||o.length>40||c.length>40){$('biz-msg').textContent='사업지구 이름, 기관명, 시·구는 40자 이내로 적어 주세요.';return}
+    S.district=d;S.org=o;S.city=c;save();$('biz-msg').textContent='';render();toast('사업 정보를 저장했습니다')};
+  $('imp-csv').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const txt=(await f.text()).replace(/^\ufeff/,'');const rows=parseCSV(txt);const h=(rows.shift()||[]).map(x=>x.trim());const ix=k=>h.indexOf(k);
+    if(ix('지번')<0||ix('소유자')<0){$('imp-msg').textContent='첫 줄에 ‘지번’과 ‘소유자’ 열이 있어야 합니다. 예: 지번,소유자,연락처,공유자';return}
+    let add=0,upd=0;const bad=[];const g=(r,k)=>{const i=ix(k);return i<0?'':(r[i]||'').trim()};
+    rows.forEach((r,i)=>{if(!r.some(c=>c.trim()))return;const jb=g(r,'지번').replace(/\s+/g,' ');const ex=S.parcels.find(x=>x.jibun===jb);
+      const c=checkParcel({jibun:jb,owner:g(r,'소유자'),phone:g(r,'연락처'),co:g(r,'공유자'),memo:ex?.memo||''},ex&&ex.id);
+      if(c.err){bad.push(`${i+2}번째 줄: ${c.err}`);return}
+      if(ex){Object.assign(ex,{owner:c.v.owner,phone:c.v.phone||ex.phone,co:c.v.co||ex.co});upd++}else{S.parcels.push({id:'p'+uid(),...c.v,status:'미연락'});add++}});
+    save();render();$('imp-msg').textContent=`${add}필지를 새로 넣고 ${upd}필지를 고쳤습니다.`+(bad.length?` 넣지 않은 줄 ${bad.length}개 — ${bad.slice(0,5).join(' / ')}${bad.length>5?' …':''}`:'');toast('CSV를 불러왔습니다')};
+  $('tpl-csv')&&($('tpl-csv').onclick=()=>dl('필지목록_양식.csv','\ufeff지번,소유자,연락처,공유자\r\n','parcel-template.csv'));
+  $('bk-out')&&($('bk-out').onclick=()=>dl(`경계협의_백업_${TODAY}.json`,JSON.stringify(S),`boundary-backup-${TODAY}.json`));
+  $('bk-in').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;
+    try{o=JSON.parse(await f.text())}catch(x){bkMsg('이 파일은 백업 파일 형식(JSON)이 아닙니다. ‘백업 파일 받기’로 받은 .json 파일을 골라 주세요.');return}
+    const r=checkBackup(o);if(r.err){bkMsg(`불러오지 않았습니다. ${r.err} 이 앱에서 받은 백업 파일인지 확인해 주세요.`);return}
+    S=r.data;save();ui.parcel=null;$('drawer').classList.remove('on');render();bkMsg(`백업을 불러왔습니다: 필지 ${S.parcels.length}, 일정 ${S.events.length}, 협의 기록 ${S.notes.length}건`);toast('백업을 불러왔습니다')};
+  $('bk-reset').onclick=async e=>{const b=e.currentTarget;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='한 번 더 누르면 모든 필지·일정·기록이 지워집니다';return}
+    await removeParcels(S.parcels.map(p=>p.id));S.events=[];S.contacts=[];S.notes=[];save();render();toast('모든 자료를 지웠습니다')};
+}
+const bkMsg=m=>{const e=$('bk-msg');if(e)e.textContent=m};
+// 백업 파일 검사: 정해진 칸과 형식만 받고, 하나라도 틀리면 통째로 거절. 모르는 칸은 버림
+function checkBackup(o){
+  const ID=/^[A-Za-z0-9_-]{1,40}$/,DATE=/^\d{4}-\d{2}-\d{2}$/,TIME=/^\d{2}:\d{2}$/;
+  const str=(v,max,name,opt)=>{if(v==null&&opt)return'';if(typeof v!=='string'||v.length>max)throw `${name} 값이 글자가 아니거나 너무 깁니다(${max}자 이내).`;return v};
+  const num=(v,name,min=-1e9,max=1e9)=>{if(typeof v!=='number'||!isFinite(v)||v<min||v>max)throw `${name} 값이 숫자가 아닙니다.`;return v};
+  const id=(v,name)=>{if(typeof v!=='string'||!ID.test(v))throw `${name} 번호 형식이 잘못됐습니다(영문·숫자만).`;return v};
+  const one=(v,list,name)=>{if(!list.includes(v))throw `${name} 값 ‘${String(v).slice(0,20)}’은(는) 쓸 수 없습니다(${list.join('·')} 중 하나).`;return v};
+  const arr=(v,name,max)=>{if(!Array.isArray(v)||v.length>max)throw `${name} 목록이 없거나 너무 많습니다.`;return v};
+  try{
+    if(!o||typeof o!=='object'||Array.isArray(o))throw '파일 내용이 백업 형식이 아닙니다.';
+    const ids=new Set();
+    const parcels=arr(o.parcels,'필지',5000).map((p,i)=>{const w=`필지 ${i+1}번째:`;if(!p||typeof p!=='object')throw w+' 내용이 비어 있습니다.';
+      const pid=id(p.id,w+' 필지');if(ids.has(pid))throw `${w} 같은 필지 번호가 두 번 있습니다.`;ids.add(pid);
+      const q={id:pid,jibun:str(p.jibun,60,w+' 지번'),owner:str(p.owner,40,w+' 소유자',1),co:str(p.co,40,w+' 공유자',1),phone:str(p.phone,20,w+' 연락처',1),memo:str(p.memo,500,w+' 메모',1),status:one(p.status,ST.map(x=>x.k),w+' 단계')};
+      if(p.demo===true)q.demo=true;
+      if(p.manual===true)q.manual=true;return q});
+    const pid=(v,w)=>{if(!ids.has(v))throw `${w} 없는 필지를 가리킵니다.`;return v};
+    const events=arr(o.events,'일정',20000).map((e,i)=>{const w=`일정 ${i+1}번째:`;if(!e||typeof e!=='object')throw w+' 내용이 비어 있습니다.';
+      if(typeof e.date!=='string'||!DATE.test(e.date))throw w+' 날짜 형식이 잘못됐습니다(예: 2026-12-18).';if(typeof e.time!=='string'||!TIME.test(e.time))throw w+' 시간 형식이 잘못됐습니다(예: 09:30).';
+      return{id:id(e.id,w+' 일정'),pid:pid(e.pid,w),date:e.date,time:e.time,type:one(e.type,['면담','현장 입회','전화 상담'],w+' 구분'),place:str(e.place,200,w+' 장소',1),memo:str(e.memo,1000,w+' 메모',1),state:one(e.state,['예정','완료','취소'],w+' 진행'),result:str(e.result,1000,w+' 결과',1)}});
+    const notes=arr(o.notes??[],'협의 기록',20000).map((n,i)=>{const w=`협의 기록 ${i+1}번째:`;if(!n||typeof n!=='object')throw w+' 내용이 비어 있습니다.';
+      const q={id:id(n.id,w+' 기록'),pid:pid(n.pid,w),ts:num(n.ts,w+' 저장 시각',0,1e14),topics:arr(n.topics,w+' 협의 내용',TOPICS.length).map(t=>one(t,TOPICS,w+' 협의 내용')),action:n.action?one(n.action,ACTIONS,w+' 처리 방법'):'',text:str(n.text,2000,w+' 메모',1)};
+      if(n.ets!=null)q.ets=num(n.ets,w+' 고친 시각',0,1e14);return q});
+    const contacts=arr(o.contacts??[],'연락 이력',20000).map((c,i)=>{const w=`연락 이력 ${i+1}번째:`;if(!c||typeof c!=='object')throw w+' 내용이 비어 있습니다.';
+      return{id:id(c.id,w+' 이력'),pid:pid(c.pid,w),ts:num(c.ts,w+' 시각',0,1e14),kind:one(c.kind,['문자','전화','우편'],w+' 종류'),text:str(c.text,1000,w+' 내용',1)}});
+    return{data:{v:2,district:str(o.district??'',40,'사업지구 이름'),org:str(o.org??'',40,'기관명'),city:str(o.city??'',40,'시·구'),parcels,events,contacts,notes}};
+  }catch(x){return{err:typeof x==='string'?x:'파일 내용을 읽지 못했습니다.'}}
+}
+function parseCSV(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R}
+
+/* big text */
+$('btn-big').onclick=()=>{const on=document.documentElement.classList.toggle('big');$('btn-big').setAttribute('aria-pressed',on);try{localStorage.setItem('bdry-big',on?'1':'')}catch(e){}};
+try{if(localStorage.getItem('bdry-big')){document.documentElement.classList.add('big');$('btn-big').setAttribute('aria-pressed','true')}}catch(e){}
+
+/* ---------- boot ---------- */
+window.claude?.hot?.snapshot?.(()=>({ui,noteDraft}));
+const start=async d=>{
+  if(d&&d.ui)ui={...ui,...d.ui};if(d&&d.noteDraft)noteDraft=d.noteDraft;
+  idb=await openDB();await loadPhotos();
+  route();if(ui.parcel){$('drawer').classList.add('on');renderDrawer()}
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+(async()=>{if(!window.claude){downloads=webDownloads;render();return}try{downloads=await window.claude.use?.('downloads')}catch(e){}if(downloads)render()})();
+}
+</script>
+</body>
+</html>
